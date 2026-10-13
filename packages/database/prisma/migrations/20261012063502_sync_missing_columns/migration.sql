@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "ExecutionStep" ALTER COLUMN "nodeKey" DROP DEFAULT,
+ALTER COLUMN "nodeLabel" DROP DEFAULT,
+ALTER COLUMN "nodeType" DROP DEFAULT;

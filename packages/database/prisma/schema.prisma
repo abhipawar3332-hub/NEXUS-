@@ -1,0 +1,286 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  CONVERTED
+  REJECTED
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum ExecutionStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum ExecutionStepStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+}
+
+model User {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email             String              @unique @db.VarChar(320)
+  passwordHash      String?             @db.VarChar(160)
+  name              String?             @db.VarChar(120)
+  role              UserRole            @default(USER)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(6)
+  memberships       Membership[]
+  createdWorkflows  Workflow[]          @relation("WorkflowCreator")
+  startedExecutions WorkflowExecution[] @relation("ExecutionStarter")
+  auditLogs         AuditLog[]          @relation("AuditActor")
+  enquiries         Enquiry[]
+
+  @@index([createdAt])
+}
+
+model Organization {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String       @db.VarChar(160)
+  slug        String       @unique @db.VarChar(80)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(6)
+  memberships Membership[]
+  workflows   Workflow[]
+  leads       Lead[]
+  followUps   FollowUp[]
+  auditLogs   AuditLog[]
+
+  @@index([createdAt])
+}
+
+model Membership {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @db.Uuid
+  userId         String         @db.Uuid
+  role           MembershipRole @default(MEMBER)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId, role])
+  @@index([organizationId, role])
+}
+
+model Workflow {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String              @db.Uuid
+  createdById    String?             @db.Uuid
+  name           String              @db.VarChar(160)
+  slug           String              @db.VarChar(100)
+  description    String?             @db.VarChar(1000)
+  status         WorkflowStatus      @default(DRAFT)
+  version        Int                 @default(1)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(6)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?               @relation("WorkflowCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  nodes          WorkflowNode[]
+  edges          WorkflowEdge[]
+  executions     WorkflowExecution[]
+  leads          Lead[]
+  followUps      FollowUp[]
+
+  @@unique([organizationId, slug])
+  @@unique([organizationId, id])
+  @@index([organizationId, status, updatedAt])
+  @@index([createdById])
+}
+
+model WorkflowNode {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workflowId  String          @db.Uuid
+  key         String          @db.VarChar(80)
+  type        String          @db.VarChar(80)
+  label       String?         @db.VarChar(160)
+  config      Json            @default("{}")
+  positionX   Float           @default(0)
+  positionY   Float           @default(0)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(6)
+  workflow    Workflow        @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  sourceEdges WorkflowEdge[]  @relation("EdgeSource")
+  targetEdges WorkflowEdge[]  @relation("EdgeTarget")
+  steps       ExecutionStep[]
+
+  @@unique([workflowId, id])
+  @@unique([workflowId, key])
+  @@index([workflowId, type])
+}
+
+model WorkflowEdge {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workflowId   String       @db.Uuid
+  sourceNodeId String       @db.Uuid
+  targetNodeId String       @db.Uuid
+  label        String?      @db.VarChar(160)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  workflow     Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  sourceNode   WorkflowNode @relation("EdgeSource", fields: [workflowId, sourceNodeId], references: [workflowId, id], onDelete: Cascade)
+  targetNode   WorkflowNode @relation("EdgeTarget", fields: [workflowId, targetNodeId], references: [workflowId, id], onDelete: Cascade)
+
+  @@index([workflowId, sourceNodeId])
+  @@index([workflowId, targetNodeId])
+}
+
+model WorkflowExecution {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workflowId     String          @db.Uuid
+  organizationId String          @db.Uuid
+  startedById    String?         @db.Uuid
+  status         ExecutionStatus @default(PENDING)
+  isTest         Boolean         @default(false)
+  startedAt      DateTime?       @db.Timestamptz(6)
+  finishedAt     DateTime?       @db.Timestamptz(6)
+  error          String?
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+  workflow       Workflow        @relation(fields: [organizationId, workflowId], references: [organizationId, id], onDelete: Restrict)
+  startedBy      User?           @relation("ExecutionStarter", fields: [startedById], references: [id], onDelete: SetNull)
+  steps          ExecutionStep[]
+  leads          Lead[]
+  followUps      FollowUp[]
+
+  @@unique([workflowId, id])
+  @@index([organizationId, status, createdAt])
+  @@index([workflowId, createdAt])
+  @@index([startedById])
+}
+
+model ExecutionStep {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workflowId  String              @db.Uuid
+  executionId String              @db.Uuid
+  nodeId      String?             @db.Uuid
+  nodeKey     String              @db.VarChar(80)
+  nodeLabel   String              @db.VarChar(160)
+  nodeType    String              @db.VarChar(80)
+  sequence    Int
+  status      ExecutionStepStatus @default(PENDING)
+  input       Json?
+  output      Json?
+  error       String?
+  startedAt   DateTime?           @db.Timestamptz(6)
+  finishedAt  DateTime?           @db.Timestamptz(6)
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime            @updatedAt @db.Timestamptz(6)
+  execution   WorkflowExecution   @relation(fields: [workflowId, executionId], references: [workflowId, id], onDelete: Cascade)
+  node        WorkflowNode?       @relation(fields: [workflowId, nodeId], references: [workflowId, id], onDelete: Restrict)
+
+  @@unique([executionId, sequence])
+  @@index([workflowId, nodeId])
+  @@index([executionId, status])
+}
+
+model Lead {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @db.Uuid
+  workflowId     String            @db.Uuid
+  executionId    String            @db.Uuid
+  name           String            @db.VarChar(160)
+  phone          String            @db.VarChar(40)
+  origin         String            @default("") @db.VarChar(120)
+  destination    String            @default("") @db.VarChar(120)
+  tripType       String            @db.VarChar(80)
+  passengers     Int
+  travelDate     DateTime?         @db.Date
+  createdAt      DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(6)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  workflow       Workflow          @relation(fields: [organizationId, workflowId], references: [organizationId, id], onDelete: Restrict)
+  execution      WorkflowExecution @relation(fields: [workflowId, executionId], references: [workflowId, id], onDelete: Cascade)
+  followUps      FollowUp[]
+
+  @@index([organizationId, createdAt])
+  @@index([workflowId, createdAt])
+}
+
+model FollowUp {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @db.Uuid
+  workflowId     String            @db.Uuid
+  executionId    String            @db.Uuid
+  leadId         String?           @db.Uuid
+  note           String            @db.VarChar(1000)
+  dueAt          DateTime?         @db.Timestamptz(6)
+  completedAt    DateTime?         @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(6)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  workflow       Workflow          @relation(fields: [organizationId, workflowId], references: [organizationId, id], onDelete: Restrict)
+  execution      WorkflowExecution @relation(fields: [workflowId, executionId], references: [workflowId, id], onDelete: Cascade)
+  lead           Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, dueAt])
+  @@index([workflowId, createdAt])
+  @@index([leadId])
+}
+
+model Enquiry {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?       @db.Uuid
+  name        String        @db.VarChar(160)
+  email       String        @db.VarChar(320)
+  phone       String        @db.VarChar(40)
+  message     String        @db.VarChar(5000)
+  status      EnquiryStatus @default(NEW)
+  internalNotes String      @default("") @db.VarChar(10000)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(6)
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?       @db.Uuid
+  actorId        String?       @db.Uuid
+  action         String        @db.VarChar(120)
+  entityType     String        @db.VarChar(80)
+  entityId       String?       @db.Uuid
+  metadata       Json?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actor          User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+}
