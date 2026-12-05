@@ -1,4 +1,6 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import express, { type ErrorRequestHandler, type Request } from 'express';
 import {
   workflowDefinitionSchema,
@@ -32,6 +34,7 @@ import {
 
 export const app = express();
 
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '32kb' }));
 app.use((request, response, next) => {
@@ -119,7 +122,7 @@ const leadInputSchema = z
       .string()
       .trim()
       .regex(/^[+()\d\s.-]{7,30}$/)
-      .refine((value) => {
+      .refine((value: string) => {
         const digits = value.replace(/\D/g, '').length;
         return digits >= 7 && digits <= 20;
       }),
@@ -141,14 +144,20 @@ const enquiryInputSchema = z
       .string()
       .trim()
       .regex(/^[+()\d\s.-]{7,30}$/)
-      .refine((value) => {
+      .refine((value: string) => {
         const digits = value.replace(/\D/g, '').length;
         return digits >= 7 && digits <= 20;
       }),
     message: z.string().trim().min(10).max(5000),
+    company: z.string().max(160).optional(),
+    jobRole: z.string().max(120).optional(),
+    enquiryType: z.string().max(120).optional(),
+    employees: z.string().max(50).optional(),
+    budget: z.string().max(50).optional(),
+    subject: z.string().max(200).optional(),
     website: z.string().max(200).optional(),
   })
-  .strict();
+  .passthrough();
 
 const authAttempts = new Map<string, { count: number; resetAt: number }>();
 function limitAuthAttempts(
@@ -378,7 +387,7 @@ app.post('/api/auth/register', limitAuthAttempts, async (request, response) => {
       });
       return createdUser;
     });
-    setSessionCookie(response, user.id);
+    setSessionCookie(response, user.id, request);
     response.status(201).json({ user });
   } catch (error) {
     if (
@@ -441,14 +450,14 @@ app.post('/api/auth/login', limitAuthAttempts, async (request, response) => {
       .json({ error: 'This account has no workspace access.' });
     return;
   }
-  setSessionCookie(response, user.id);
+  setSessionCookie(response, user.id, request);
   response.status(200).json({
     user: { id: user.id, email: user.email, name: user.name, role: user.role },
   });
 });
 
-app.post('/api/auth/logout', (_request, response) => {
-  clearSessionCookie(response);
+app.post('/api/auth/logout', (request, response) => {
+  clearSessionCookie(response, request);
   response.status(200).json({ ok: true });
 });
 
@@ -468,10 +477,12 @@ app.post(
     if (!parsed.success) {
       response.status(400).json({
         error: 'Check the enquiry details and try again.',
-        issues: parsed.error.issues.map(({ path, message }) => ({
-          path,
-          message,
-        })),
+        issues: parsed.error.issues.map(
+          ({ path, message }: { path: (string | number)[]; message: string }) => ({
+            path,
+            message,
+          }),
+        ),
       });
       return;
     }
@@ -480,13 +491,30 @@ app.post(
       return;
     }
     const identity = (request as AuthenticatedRequest).identity;
+    const d = parsed.data;
+    const metaParts = [
+      d.subject ? `Subject: ${d.subject}` : '',
+      d.enquiryType ? `Type: ${d.enquiryType}` : '',
+      d.company ? `Company: ${d.company}` : '',
+      d.jobRole ? `Role: ${d.jobRole}` : '',
+      d.employees ? `Employees: ${d.employees}` : '',
+      d.budget ? `Budget: ${d.budget}` : '',
+    ].filter(Boolean);
+    const fullMessage =
+      metaParts.length > 0
+        ? `[${metaParts.join(' | ')}]\n\n${d.message}`
+        : d.message;
+
     const enquiry = await db().enquiry.create({
       data: {
         userId: identity?.userId,
-        name: parsed.data.name,
-        email: parsed.data.email.toLowerCase(),
-        phone: parsed.data.phone,
-        message: parsed.data.message,
+        name: d.name,
+        email: d.email.toLowerCase(),
+        phone: d.phone,
+        message: fullMessage,
+        internalNotes: d.company
+          ? `Company: ${d.company}${d.jobRole ? ` (${d.jobRole})` : ''}`
+          : '',
       },
       select: { id: true, createdAt: true },
     });
@@ -617,7 +645,7 @@ app.patch('/api/admin/enquiries/:id', async (request, response) => {
     })
     .strict()
     .refine(
-      (value) =>
+      (value: { status?: string; internalNotes?: string }) =>
         value.status !== undefined || value.internalNotes !== undefined,
     )
     .safeParse(request.body);

@@ -6370,3 +6370,411 @@ h1,
     padding: 24px 20px;
   }
 }
+
+/* SaaS Enquiry Page Design */
+.saas-enquiry-layout {
+  min-height: 100vh;
+  background: radial-gradient(circle at 15% 10%, rgb(195 243 107 / 6%) 0%, transparent 40%),
+              radial-gradient(circle at 85% 80%, rgb(79 70 229 / 8%) 0%, transparent 45%),
+              #0b0d12;
+  color: var(--text);
+}
+
+.saas-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  align-items: center;
+  gap: 40px;
+  padding: 60px 0 40px;
+}
+
+.saas-hero-copy h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 3.8rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 16px 0 20px;
+}
+
+.saas-hero-copy p {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.7;
+  max-width: 520px;
+}
+
+.saas-hero-visual {
+  display: flex;
+  justify-content: center;
+}
+
+.workflow-preview-node-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgb(0 0 0 / 40%);
+}
+
+.preview-node-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.node-status-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.preview-node-header small {
+  margin-left: auto;
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+}
+
+.preview-node-body {
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.node-step-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.node-step-row span {
+  font-size: 11px;
+  color: var(--subtle);
+  font-family: 'DM Mono', monospace;
+}
+
+.node-step-row.success {
+  border-color: rgb(195 243 107 / 30%);
+  background: rgb(195 243 107 / 4%);
+}
+
+.saas-form-section {
+  padding: 40px 0 80px;
+}
+
+.saas-form-container {
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 40px;
+  box-shadow: 0 30px 60px rgb(0 0 0 / 50%);
+}
+
+.saas-form-header {
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.saas-form-header h2 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+  margin: 0 0 8px;
+}
+
+.saas-form-header p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.saas-enquiry-form {
+  display: grid;
+  gap: 20px;
+}
+
+.enquiry-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.field-group {
+  display: grid;
+  gap: 6px;
+}
+
+.field-group label {
+  color: #d1d2d8;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.field-group input,
+.field-group select,
+.field-group textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field-group input:focus,
+.field-group select:focus,
+.field-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(195 243 107 / 15%);
+}
+
+.field-group textarea {
+  resize: vertical;
+}
+
+.submit-button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.enquiry-success-card {
+  text-align: center;
+  padding: 40px 20px;
+  background: var(--surface-raised);
+  border: 1px solid rgb(195 243 107 / 30%);
+  border-radius: 12px;
+  display: grid;
+  gap: 16px;
+  align-items: center;
+  justify-items: center;
+}
+
+.success-icon {
+  width: 56px;
+  height: 56px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 26px;
+  font-weight: 800;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px rgb(195 243 107 / 40%);
+}
+
+.saas-contact-section,
+.saas-features-section,
+.saas-faq-section {
+  padding: 60px 0;
+  border-top: 1px solid var(--line);
+}
+
+.section-title-center {
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto 40px;
+}
+
+.section-title-center h2 {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  letter-spacing: -0.03em;
+  margin: 12px 0 10px;
+}
+
+.section-title-center p {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.saas-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.saas-contact-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  display: grid;
+  gap: 12px;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.saas-contact-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(255 255 255 / 20%);
+}
+
+.contact-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 16px;
+}
+
+.saas-contact-card h3 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.saas-contact-card p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.contact-link {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.saas-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.saas-feature-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 30px;
+  display: grid;
+  gap: 14px;
+}
+
+.feature-glyph {
+  width: 48px;
+  height: 48px;
+  background: rgb(195 243 107 / 10%);
+  border: 1px solid rgb(195 243 107 / 20%);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.saas-feature-card h3 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.saas-feature-card p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.saas-faq-list {
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+
+.faq-accordion-item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  cursor: pointer;
+  transition: border-color 160ms ease;
+}
+
+.faq-accordion-item:hover {
+  border-color: rgb(255 255 255 / 20%);
+}
+
+.faq-question-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.faq-question-row h3 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.faq-toggle-icon {
+  font-size: 18px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.faq-answer {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
+  .saas-hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .saas-hero-copy p {
+    margin-inline: auto;
+  }
+  .saas-contact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .saas-feature-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .enquiry-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .saas-contact-grid {
+    grid-template-columns: 1fr;
+  }
+  .saas-form-container {
+    padding: 20px;
+  }
+}

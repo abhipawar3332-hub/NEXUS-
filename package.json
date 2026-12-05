@@ -10,6 +10,7 @@
     "node": ">=20.9.0"
   },
   "scripts": {
+    "dev": "npm run build --workspace @nexus/shared && npm run build --workspace @nexus/database && concurrently --kill-others-on-fail \"npm run dev:api\" \"npm run dev:web\"",
     "dev:web": "npm run build --workspace @nexus/shared && npm run dev --workspace @nexus/web",
     "dev:api": "npm run dev --workspace @nexus/api",
     "build": "npm run build --workspace @nexus/shared && npm run build --workspace @nexus/database && npm run build --workspace @nexus/api && npm run build --workspace @nexus/web",
@@ -24,9 +25,14 @@
     "db:seed": "npm run db:seed --workspace @nexus/database"
   },
   "devDependencies": {
+    "concurrently": "^10.0.7",
     "eslint": "^9.0.0",
     "prettier": "^3.6.2",
-    "typescript-eslint": "^8.0.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.0.0"
+  },
+  "dependencies": {
+    "docx": "^9.16.2",
+    "pdfkit": "^0.21.0"
   }
 }

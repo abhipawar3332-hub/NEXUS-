@@ -48,7 +48,11 @@ export async function verifyPassword(
   return timingSafeEqual(supplied, expected);
 }
 
-export function setSessionCookie(response: Response, userId: string): boolean {
+export function setSessionCookie(
+  response: Response,
+  userId: string,
+  request?: Request,
+): boolean {
   const secret = sessionSecret();
   if (!secret) return false;
   const expires = Math.floor(Date.now() / 1000) + sessionLifetimeSeconds;
@@ -56,7 +60,10 @@ export function setSessionCookie(response: Response, userId: string): boolean {
   const signature = createHmac('sha256', secret)
     .update(payload)
     .digest('base64url');
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const isSecure =
+    process.env.NODE_ENV === 'production' ||
+    Boolean(request?.secure);
+  const secure = isSecure ? '; Secure' : '';
   response.setHeader(
     'Set-Cookie',
     `${cookieName}=${payload}.${signature}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${sessionLifetimeSeconds}${secure}`,
@@ -64,8 +71,11 @@ export function setSessionCookie(response: Response, userId: string): boolean {
   return true;
 }
 
-export function clearSessionCookie(response: Response): void {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+export function clearSessionCookie(response: Response, request?: Request): void {
+  const isSecure =
+    process.env.NODE_ENV === 'production' ||
+    Boolean(request?.secure);
+  const secure = isSecure ? '; Secure' : '';
   response.setHeader(
     'Set-Cookie',
     `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`,
