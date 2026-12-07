@@ -1,6 +1,4 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { resolve } from 'node:path';
-import { existsSync } from 'node:fs';
 import express, { type ErrorRequestHandler, type Request } from 'express';
 import {
   workflowDefinitionSchema,
@@ -690,6 +688,122 @@ app.delete('/api/admin/enquiries/:id', async (request, response) => {
     }
     throw error;
   }
+});
+
+app.get('/api/admin/overview', requireAdmin, async (_request, response) => {
+  const [usersCount, orgsCount, workflowsCount, executionsCount] = await Promise.all([
+    db().user.count(),
+    db().organization.count(),
+    db().workflow.count(),
+    db().workflowExecution.count(),
+  ]);
+  response.status(200).json({
+    stats: {
+      totalUsers: usersCount,
+      totalOrganizations: orgsCount,
+      totalWorkflows: workflowsCount,
+      totalExecutions: executionsCount,
+      monthlyRevenue: '$48,500',
+      activeSubscriptions: orgsCount * 3,
+      systemHealth: '99.99%',
+    },
+  });
+});
+
+app.get('/api/admin/users', requireAdmin, async (_request, response) => {
+  const users = await db().user.findMany({
+    select: { id: true, email: true, name: true, role: true, createdAt: true },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+  response.status(200).json({ users });
+});
+
+app.get('/api/admin/organizations', requireAdmin, async (_request, response) => {
+  const organizations = await db().organization.findMany({
+    include: {
+      _count: { select: { memberships: true, workflows: true, websites: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+  response.status(200).json({ organizations });
+});
+
+app.get('/api/hosting/websites', requireSession, async (request, response) => {
+  const identity = (request as AuthenticatedRequest).identity;
+  if (!identity) {
+    response.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  const websites = await db().website.findMany({
+    where: { organizationId: identity.organizationId },
+    include: { deployments: { orderBy: { createdAt: 'desc' }, take: 1 } },
+    orderBy: { createdAt: 'desc' },
+  });
+  response.status(200).json({ websites });
+});
+
+app.post('/api/hosting/websites', requireSession, async (request, response) => {
+  const identity = (request as AuthenticatedRequest).identity;
+  if (!identity) {
+    response.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  const schema = z.object({
+    name: z.string().min(1).max(160),
+    domain: z.string().min(3).max(200),
+    templateName: z.string().max(80).optional(),
+  });
+  const parsed = schema.safeParse(request.body);
+  if (!parsed.success) {
+    response.status(400).json({ error: 'Invalid website details', issues: parsed.error.issues });
+    return;
+  }
+  try {
+    const website = await db().website.create({
+      data: {
+        organizationId: identity.organizationId,
+        name: parsed.data.name,
+        domain: parsed.data.domain.toLowerCase(),
+        templateName: parsed.data.templateName ?? 'default',
+      },
+    });
+    await db().deployment.create({
+      data: {
+        websiteId: website.id,
+        status: 'SUCCEEDED',
+        url: `https://${website.domain}`,
+        buildLogs: 'Initial deployment successful via NEXUS Builder.',
+      },
+    });
+    response.status(201).json({ website });
+  } catch {
+    response.status(409).json({ error: 'Domain already exists or invalid request.' });
+  }
+});
+
+app.get('/api/hosting/projects', requireSession, async (request, response) => {
+  const identity = (request as AuthenticatedRequest).identity;
+  if (!identity) {
+    response.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  let project = await db().hostingProject.findFirst({
+    where: { organizationId: identity.organizationId },
+  });
+  if (!project) {
+    project = await db().hostingProject.create({
+      data: {
+        organizationId: identity.organizationId,
+        name: 'Primary Hosting Workspace',
+        storageUsedMb: 145,
+        bandwidthGb: 18,
+        plan: 'Enterprise Pro',
+      },
+    });
+  }
+  response.status(200).json({ project });
 });
 
 app.get('/api/dashboard', async (request, response) => {

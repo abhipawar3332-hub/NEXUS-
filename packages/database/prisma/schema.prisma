@@ -66,16 +66,18 @@ model User {
 }
 
 model Organization {
-  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String       @db.VarChar(160)
-  slug        String       @unique @db.VarChar(80)
-  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
-  updatedAt   DateTime     @updatedAt @db.Timestamptz(6)
-  memberships Membership[]
-  workflows   Workflow[]
-  leads       Lead[]
-  followUps   FollowUp[]
-  auditLogs   AuditLog[]
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String           @db.VarChar(160)
+  slug           String           @unique @db.VarChar(80)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(6)
+  memberships    Membership[]
+  workflows      Workflow[]
+  leads          Lead[]
+  followUps      FollowUp[]
+  auditLogs      AuditLog[]
+  websites       Website[]
+  hostingProjects HostingProject[]
 
   @@index([createdAt])
 }
@@ -284,3 +286,60 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([action, createdAt])
 }
+
+model Website {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String       @db.VarChar(160)
+  domain         String       @unique @db.VarChar(200)
+  status         String       @default("ACTIVE") @db.VarChar(40)
+  templateName   String       @default("default") @db.VarChar(80)
+  settings       Json         @default("{}")
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deployments    Deployment[]
+
+  @@index([organizationId, status])
+}
+
+model Deployment {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  websiteId   String   @db.Uuid
+  status      String   @default("SUCCEEDED") @db.VarChar(40)
+  commitHash  String   @default("main") @db.VarChar(80)
+  buildLogs   String   @default("Build successful.")
+  url         String   @db.VarChar(300)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, createdAt])
+}
+
+model HostingProject {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String       @db.VarChar(160)
+  storageUsedMb  Int          @default(120)
+  bandwidthGb    Int          @default(14)
+  plan           String       @default("Pro") @db.VarChar(60)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+model WorkflowTemplate {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String   @db.VarChar(160)
+  description String   @db.VarChar(1000)
+  category    String   @db.VarChar(80)
+  graphJson   Json     @default("{}")
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([category, isPublished])
+}
+
