@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { isDemoMode } from '../demo-mode';
 import { AppShell } from './app-shell';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'NEXUS Workspace',
   description: 'Build and test saved NEXUS workflows.',
@@ -14,6 +16,15 @@ export default async function AppLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return (
+      <AppShell
+        user={{ name: 'Build Prerender', email: 'build@nexus.local', role: 'ADMIN' }}
+      >
+        {children}
+      </AppShell>
+    );
+  }
   if (isDemoMode) {
     return (
       <AppShell

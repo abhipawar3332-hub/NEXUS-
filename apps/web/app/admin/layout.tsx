@@ -2,9 +2,14 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { isDemoMode } from '../demo-mode';
 
+export const dynamic = 'force-dynamic';
+
 export default async function SuperAdminLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return <>{children}</>;
+  }
   if (isDemoMode) {
     return <>{children}</>;
   }
